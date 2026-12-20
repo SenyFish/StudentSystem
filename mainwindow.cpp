@@ -26,8 +26,6 @@
 #include <QFile>
 #include <QTextStream>
 #include <algorithm>
-#include <QDateTime>
-#include <QApplication>
 #include <QScreen>
 #include <QGuiApplication>
 
@@ -41,8 +39,6 @@ MainWindow::MainWindow(QWidget *parent)
     , m_cardScrollArea(nullptr)
     , m_cardContainer(nullptr)
     , m_cardLayout(nullptr)
-    , m_isThemeChanging(false)
-    , m_lastThemeChangeTime(0)
 {
     qDebug() << "MainWindow 构造函数开始";
     
@@ -52,9 +48,6 @@ MainWindow::MainWindow(QWidget *parent)
     setWindowTitle("学生信息管理系统");
     setWindowIcon(QIcon(":/icon.ico"));  // 设置窗口图标
     resize(1400, 800);
-    
-    // 先禁用窗口交互，等待完全初始化后再启用
-    setEnabled(false);
     
     // 设置用户信息卡（可选，如果不需要可以隐藏）
     setUserInfoCardVisible(false);  // 隐藏用户信息卡
@@ -126,36 +119,12 @@ MainWindow::MainWindow(QWidget *parent)
     students.append(Student("2021034", "姜六", "女", 20, "自动化"));
     students.append(Student("2021035", "戚七", "男", 19, "自动化"));
     
+    students.clear();
+    loadSampleStudents();
     updateTable();
     
     qDebug() << "MainWindow 构造函数完成";
     
-    // 延迟显示欢迎消息，避免在窗口初始化时显示
-    QTimer::singleShot(1200, this, [this]() {
-        if (this->isVisible() && this->isEnabled()) {
-        ElaMessageBar::success(ElaMessageBarType::TopRight, "欢迎", 
-                              QString("系统已加载 %1 条学生记录").arg(students.size()), 3000, this);
-        }
-    });
-    
-    // 监听主题变化，添加防抖机制
-    connect(ElaTheme::getInstance(), &ElaTheme::themeModeChanged, this, [this](ElaThemeType::ThemeMode) {
-        // 主题切换完成，重置标志并更新时间戳
-        m_isThemeChanging = false;
-        m_lastThemeChangeTime = QDateTime::currentMSecsSinceEpoch();
-        qDebug() << "主题切换完成";
-    });
-    
-    // 确保窗口完全初始化后再允许主题切换
-    // 通过延迟处理来避免主题切换按钮在窗口初始化时导致卡死
-    QTimer::singleShot(1500, this, [this]() {
-        // 强制更新一次，确保所有布局和渲染都完成
-        if (this->isVisible()) {
-            this->update();
-            this->repaint();
-            QApplication::processEvents();
-        }
-    });
 }
 
 void MainWindow::setUserRole(UserRole role, const QString &studentId, const QString &major)
@@ -264,6 +233,82 @@ void MainWindow::setUserRole(UserRole role, const QString &studentId, const QStr
 MainWindow::~MainWindow()
 {
     delete ui;
+}
+
+void MainWindow::showForUser(UserRole role, const QString &studentId, const QString &major)
+{
+    setUserRole(role, studentId, major);
+    show();
+    raise();
+    activateWindow();
+    showStartupMessage();
+}
+
+void MainWindow::loadSampleStudents()
+{
+    students = {
+        Student("2021001", "张三", "男", 20, "计算机科学"),
+        Student("2021006", "孙八", "男", 19, "计算机科学"),
+        Student("2021011", "周九", "女", 21, "计算机科学"),
+        Student("2021016", "吴十", "男", 20, "计算机科学"),
+        Student("2021002", "李四", "女", 19, "软件工程"),
+        Student("2021007", "郑一", "女", 20, "软件工程"),
+        Student("2021012", "王二", "男", 22, "软件工程"),
+        Student("2021017", "冯三", "女", 19, "软件工程"),
+        Student("2021003", "王五", "男", 21, "信息安全"),
+        Student("2021008", "陈四", "男", 20, "信息安全"),
+        Student("2021013", "褚五", "女", 21, "信息安全"),
+        Student("2021018", "卫六", "男", 22, "信息安全"),
+        Student("2021004", "赵六", "女", 20, "数据科学"),
+        Student("2021009", "蒋七", "女", 19, "数据科学"),
+        Student("2021014", "沈八", "男", 21, "数据科学"),
+        Student("2021019", "韩九", "女", 20, "数据科学"),
+        Student("2021005", "钱七", "男", 22, "人工智能"),
+        Student("2021010", "杨十", "男", 20, "人工智能"),
+        Student("2021015", "朱一", "女", 19, "人工智能"),
+        Student("2021020", "秦二", "男", 21, "人工智能"),
+        Student("2021021", "尤三", "男", 20, "网络工程"),
+        Student("2021022", "许四", "女", 19, "网络工程"),
+        Student("2021023", "何五", "男", 22, "网络工程"),
+        Student("2021024", "吕六", "女", 20, "物联网工程"),
+        Student("2021025", "施七", "男", 21, "物联网工程"),
+        Student("2021026", "张八", "女", 19, "物联网工程"),
+        Student("2021027", "孔九", "男", 20, "电子信息工程"),
+        Student("2021028", "曹十", "女", 22, "电子信息工程"),
+        Student("2021029", "严一", "男", 21, "电子信息工程"),
+        Student("2021030", "华二", "女", 19, "通信工程"),
+        Student("2021031", "金三", "男", 20, "通信工程"),
+        Student("2021032", "魏四", "女", 21, "通信工程"),
+        Student("2021033", "陶五", "男", 22, "自动化"),
+        Student("2021034", "姜六", "女", 20, "自动化"),
+        Student("2021035", "戚七", "男", 19, "自动化")
+    };
+}
+
+void MainWindow::showStartupMessage()
+{
+    ElaMessageBar::success(
+        ElaMessageBarType::TopRight,
+        "欢迎",
+        QString("系统已加载 %1 条学生记录").arg(students.size()),
+        3000,
+        this
+    );
+}
+
+void MainWindow::resetMajorOptions()
+{
+    comboBoxMajor->clear();
+    comboBoxMajor->addItem("计算机科学");
+    comboBoxMajor->addItem("软件工程");
+    comboBoxMajor->addItem("信息安全");
+    comboBoxMajor->addItem("数据科学");
+    comboBoxMajor->addItem("人工智能");
+    comboBoxMajor->addItem("网络工程");
+    comboBoxMajor->addItem("物联网工程");
+    comboBoxMajor->addItem("电子信息工程");
+    comboBoxMajor->addItem("通信工程");
+    comboBoxMajor->addItem("自动化");
 }
 
 void MainWindow::initUI()
@@ -1869,13 +1914,6 @@ void MainWindow::onBatchModifyMajor()
     connect(dialog, &ElaContentDialog::leftButtonClicked, dialog, &ElaContentDialog::close);
     
     dialog->exec();
-}
-
-bool MainWindow::eventFilter(QObject* watched, QEvent* event)
-{
-    // 直接调用父类的事件过滤器，不做额外拦截
-    // 之前的逻辑是多余的，因为无论条件如何都返回父类的结果
-    return ElaWindow::eventFilter(watched, event);
 }
 
 void MainWindow::onStudentEditInfo()

@@ -4,7 +4,6 @@
 #include "ElaWindow.h"
 #include "user.h"
 #include <QPropertyAnimation>
-#include <QTimer>
 #include <QLabel>
 
 class ElaLineEdit;

@@ -12,7 +12,6 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QTimer>
 #include <QGraphicsDropShadowEffect>
 #include <QIcon>
 #include <QPixmap>
@@ -238,24 +237,9 @@ void LoginWindow::setupUI()
     // 设置中心部件
     setCentralWidget(centralWidget);
     
-    // 先禁用所有输入框，避免在窗口初始化时点击导致卡死
     if (m_usernameInput) {
-        m_usernameInput->setEnabled(false);
+        m_usernameInput->setFocus();
     }
-    if (m_passwordInput) {
-        m_passwordInput->setEnabled(false);
-    }
-    
-    // 延迟启用输入框并设置焦点，确保窗口完全初始化后再允许交互
-    QTimer::singleShot(800, this, [this]() {
-        if (m_usernameInput && this->isVisible()) {
-            m_usernameInput->setEnabled(true);
-        }
-        if (m_passwordInput && this->isVisible()) {
-            m_passwordInput->setEnabled(true);
-            m_passwordInput->setFocus();
-        }
-    });
 }
 
 void LoginWindow::onLoginButtonClicked()
