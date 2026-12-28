@@ -1,94 +1,141 @@
-# 学生信息管理系统
+<a id="readme-top"></a>
 
-[![Build Status](https://github.com/SenyFish/StudentSystem/actions/workflows/build.yml/badge.svg)](https://github.com/SenyFish/StudentSystem/actions)
-[![Qt](https://img.shields.io/badge/Qt-6.7.3%20LTS-green.svg)](https://www.qt.io/)
-[![Platform](https://img.shields.io/badge/platform-Windows-blue.svg)](https://github.com/SenyFish/StudentSystem)
-[![Release](https://img.shields.io/github/v/release/SenyFish/StudentSystem)](https://github.com/SenyFish/StudentSystem/releases)
+<div align="center">
+  <a href="https://github.com/SenyFish/StudentSystem">
+    <img src="docs/readme/icon.png" alt="学生信息管理系统图标" width="80" height="80">
+  </a>
+  <h1>学生信息管理系统</h1>
+  <p>
+    基于 Qt 的 Windows 桌面应用<br>
+    <strong>管理学生名册，按角色查看资料。</strong>
+  </p>
+  <p>
+    <a href="https://github.com/SenyFish/StudentSystem/releases/tag/v6.0"><img alt="Windows x64" height="21" src="https://img.shields.io/badge/Windows-x64-1757B8?style=for-the-badge&amp;labelColor=102435"></a>
+    <a href="#从源码构建"><img alt="Qt 6.6.3" height="21" src="https://img.shields.io/badge/Qt-6.6.3-007965?style=for-the-badge&amp;labelColor=102435"></a>
+    <a href="CMakeLists.txt"><img alt="C++17" height="21" src="https://img.shields.io/badge/C%2B%2B-17-92500B?style=for-the-badge&amp;labelColor=102435"></a>
+  </p>
+  <p>
+    <a href="https://github.com/SenyFish/StudentSystem/releases/download/v6.0/StudentSystem-Windows.zip"><strong>下载 Windows 版 v6.0（ZIP） »</strong></a>
+    <br>
+    <a href="#第一次运行">首次登录</a> ·
+    <a href="#导入与导出">示例数据</a> ·
+    <a href="#从源码构建">构建</a> ·
+    <a href="https://github.com/SenyFish/StudentSystem/releases">发行记录</a>
+  </p>
+</div>
 
-一个基于Qt 6的C++学生信息管理系统，提供完整的学生信息增删改查功能。
+<details>
+  <summary>目录</summary>
+  <ol>
+    <li><a href="#第一次运行">第一次运行</a></li>
+    <li><a href="#管理学生名册">管理学生名册</a></li>
+    <li><a href="#导入与导出">导入与导出</a></li>
+    <li><a href="#从源码构建">从源码构建</a></li>
+    <li><a href="#源码导读与致谢">源码导读与致谢</a></li>
+  </ol>
+</details>
 
-## 🚀 快速开始
+## 第一次运行
 
-**直接使用**（无需安装Qt）：
-1. 下载 `StudentSystem-Windows.zip`
-2. 解压后双击 `StudentSystem.exe` 即可运行
+1. 在 64 位 Windows 10 或 11 上[下载发行包][zip]（约 27 MiB），完整解压，保留程序旁的 DLL 和插件目录。
+2. 双击 `StudentSystem.exe`。发行包已包含 Qt 运行库，无需单独安装 Qt。
+3. 点登录页的「账号说明」查看演示账号。第一次可以用管理员身份登录，查看 **10 个专业的 35 名示例学生**。
 
-## 功能特性
+| 角色 | 登录方式 | 登录后能做什么 |
+| --- | --- | --- |
+| 管理员 | 用户名 | 用表格管理全部学生，批量调整专业、删除记录或导入导出 CSV |
+| 教师 | 用户名 | 按卡片查看本人所带专业的学生信息，只读 |
+| 学生 | 名册中已有的 7 位学号 | 查看自己的信息卡片，只读 |
 
-### 主要功能
-- ✅ **添加学生**：录入新学生的信息（学号、姓名、性别、年龄、专业）
-- ✅ **删除学生**：根据学号删除学生信息
-- ✅ **修改学生**：更新已存在学生的信息
-- ✅ **查询学生**：支持按学号或姓名搜索学生
-- ✅ **表格显示**：以表格形式展示所有学生信息
-- ✅ **数据验证**：输入数据的完整性检查
-- ✅ **交互操作**：点击表格行自动填充输入框
+v6.0 的「账号说明」仍保留部分旧文案。教师请用用户名登录，教师和学生均只能查看资料。详见[登录逻辑][login]和[角色视图][window]。
 
-### 界面特点
-- 左侧：学生信息输入区域和操作按钮
-- 右侧：学生信息表格显示和搜索功能
-- 友好的用户提示和确认对话框
-- 现代化的UI布局
+> [!IMPORTANT]
+> 本项目仅供 Qt 学习和教学演示使用。每次启动都会重新加载示例名册。**要保留本次修改，请在退出前导出 CSV。** 演示时请使用虚构资料。
 
-## 技术栈
+<p align="right"><a href="#readme-top">返回顶部 ↑</a></p>
 
-- **Qt 6.7.3 LTS** - GUI框架（长期支持版本）
-- **C++17** - 编程语言
-- **CMake** - 构建系统
-- **MinGW/MSVC** - 编译器（本地开发使用MinGW，GitHub Actions使用MSVC）
+## 管理学生名册
 
-## 项目结构
+以管理员身份登录后，左侧用于录入，右侧显示名单。点表格中的一行，左侧表单就会填入这名学生的资料。
 
+| 操作 | 怎么做 |
+| --- | --- |
+| 录入 | 填写 7 位数字学号和姓名，选择性别、年龄（15 至 100 岁）和专业，点「添加学生」。学号不能重复 |
+| 查找 | 输入部分学号或姓名，按回车或点「搜索」。点「刷新」恢复完整名单 |
+| 排序 | 点「排序」，按学号从小到大排列 |
+| 更正 | 先选中一行，在左侧修改，再点「修改学生」。更改学号时也会检查是否重复 |
+| 清空 | 点「清空输入」重置表单，名册中的记录会保留 |
+| 删除 | 选中一行或输入学号，点「删除学生」，核对姓名和学号后确认 |
+
+要一次调整多名学生的专业，按住 **Ctrl** 逐行点选，或用 **Shift** 连选一段。点「批量改专业」，选好新专业后点「确定修改」。同样的多选方式也适用于「批量删除」，确认前请核对人数。
+
+<p align="right"><a href="#readme-top">返回顶部 ↑</a></p>
+
+## 导入与导出
+
+把下面两条虚构记录保存为 UTF-8 编码的 `demo.csv`，在管理员界面点「导入」并选择文件。
+
+```csv
+学号,姓名,性别,年龄,专业
+9000101,林星禾,女,19,软件工程
+9000102,江小舟,男,20,数据科学
 ```
-StudentSystem/
-├── main.cpp              # 程序入口
-├── mainwindow.h          # 主窗口头文件
-├── mainwindow.cpp        # 主窗口实现
-├── mainwindow.ui         # UI设计文件
-├── student.h             # 学生类头文件
-├── student.cpp           # 学生类实现
-├── CMakeLists.txt        # CMake配置文件
-└── README.md             # 项目说明文档
+
+刚启动时导入一次，名单应从 **35 人变成 37 人**。搜索 `90001` 可以找到这两条记录。再次导入同一文件时，程序会跳过两个已有学号。
+
+- **导入会追加记录。** 文件按英文逗号分列，字段内请勿使用英文逗号或换行。学号格式不符、年龄无效或列数不足的行会计入失败数。
+- **导出会保存完整名册。** 即使表格只显示搜索结果，点「导出」仍会写出全部学生，默认文件名为 `students.csv`。
+
+重新导入时，已有学号不会被覆盖。例如，修改了示例学生的专业并导出，重启后再导入这份文件，原学号对应的示例记录仍会保留初始专业。
+
+<p align="right"><a href="#readme-top">返回顶部 ↑</a></p>
+
+## 从源码构建
+
+[构建配置][cmake]要求 CMake 3.16 及以上和 C++17。[Windows 工作流][workflow]使用 Qt 6.6.3 的 MSVC 64 位套件，界面依赖 [ElaWidgetTools][ela] 子模块。
+
+以下命令使用 Visual Studio 2022 的 C++ 桌面开发工具和 CMake 3.21 或更高版本。在 PowerShell 中将 `$qt` 改为本机的 Qt MSVC 套件目录。
+
+```powershell
+git clone --recurse-submodules https://github.com/SenyFish/StudentSystem.git
+Set-Location StudentSystem
+
+$qt = 'C:\Qt\6.6.3\msvc2019_64'
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$qt"
+cmake --build build --config Release
+& "$qt\bin\windeployqt.exe" .\build\Release\StudentSystem.exe
+.\build\Release\StudentSystem.exe
 ```
 
-## 使用说明
+<details>
+  <summary>找不到 ElaWidgetTools 或运行库怎么办？</summary>
 
-### 添加学生
-1. 在左侧输入框中填写学生信息
-2. 点击"添加学生"按钮
-3. 系统会检查学号是否重复
+- 如果克隆时没有拉取子模块，在仓库根目录执行 `git submodule update --init --recursive`，确认 `ElaWidgetTools/ElaWidgetTools/CMakeLists.txt` 存在后重新配置。
+- 构建完成后，CMake 会把 `ElaWidgetTools.dll` 复制到应用目录。部署 Qt 依赖时，请使用与构建套件匹配的 `windeployqt.exe`。移动程序时保留同目录的 DLL 和 `platforms` 等插件目录。
 
-### 删除学生
-1. 在"学号"输入框中输入要删除的学号，或点击表格中的行自动填充
-2. 点击"删除学生"按钮
-3. 确认删除操作
+</details>
 
-### 修改学生
-1. 点击表格中的学生行，信息会自动填充到左侧输入框
-2. 修改需要更改的信息
-3. 点击"修改学生"按钮
+<p align="right"><a href="#readme-top">返回顶部 ↑</a></p>
 
-### 搜索学生
-1. 在右上方搜索框中输入学号或姓名关键词
-2. 点击"搜索"按钮
-3. 表格将显示匹配的结果
-4. 点击"刷新显示"恢复显示所有学生
+## 源码导读与致谢
 
-### 清空输入
-- 点击"清空输入"按钮可清空所有输入框
+| 想了解什么 | 从哪里读起 |
+| --- | --- |
+| 从登录页切换到主窗口 | [程序入口][main]、[登录窗口][login]、[用户管理][users] |
+| 角色决定哪些内容可见 | [主窗口][window]中的 `setUserRole` 和 `updateCardView` |
+| 名册字段与文件格式 | [学生模型][student]、[主窗口][window]中的 `onImportCSV` 和 `onExportCSV` |
 
-## 示例数据
+界面基于 Qt Widgets 和 [ElaWidgetTools][ela]。README 采用 [Best-README-Template][template] 的结构。
 
-程序启动时会自动加载以下示例数据：
-- 2021001 - 张三 - 男 - 20岁 - 计算机科学
-- 2021002 - 李四 - 女 - 19岁 - 软件工程
-- 2021003 - 王五 - 男 - 21岁 - 信息安全
+<p align="right"><a href="#readme-top">返回顶部 ↑</a></p>
 
-## 开发者
-
-本项目作为Qt学习和实践项目开发。
-
-## 许可证
-
-本项目仅供学习和教育用途。
-
+[zip]: https://github.com/SenyFish/StudentSystem/releases/download/v6.0/StudentSystem-Windows.zip
+[main]: main.cpp
+[login]: loginwindow.cpp
+[window]: mainwindow.cpp
+[users]: usermanager.cpp
+[student]: student.h
+[cmake]: CMakeLists.txt
+[workflow]: .github/workflows/build.yml
+[ela]: https://github.com/SenyFish/ElaWidgetTools/tree/3916b48ecb5fae870eb4d71e6bdf994520561fb1
+[template]: https://github.com/othneildrew/Best-README-Template
