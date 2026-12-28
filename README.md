@@ -112,15 +112,16 @@ cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$qt" 
 cmake --build build --config Release
 $env:Path = "$qt\bin;$env:Path"
 ctest --test-dir build -C Release --output-on-failure
-& "$qt\bin\windeployqt.exe" .\build\Release\StudentSystem.exe
-.\build\Release\StudentSystem.exe
+cmake --install build --config Release --component StudentRuntime --prefix "$PWD\build\stage"
+& "$qt\bin\windeployqt.exe" --no-compiler-runtime .\build\stage\bin\StudentSystem.exe
+.\build\stage\bin\StudentSystem.exe
 ```
 
 <details>
   <summary>找不到 ElaWidgetTools 或运行库怎么办？</summary>
 
 - 如果克隆时没有拉取子模块，在仓库根目录执行 `git submodule update --init --recursive`，确认 `ElaWidgetTools/ElaWidgetTools/CMakeLists.txt` 存在后重新配置。
-- 构建完成后，`ElaWidgetTools.dll` 与主程序在同一目录。部署 Qt 依赖时，请使用与构建套件匹配的 `windeployqt.exe`。移动程序时保留同目录的 DLL 和 `platforms` 等插件目录。
+- `StudentRuntime` 会把程序、ElaWidgetTools 和 MSVC 运行库放入 `build\stage\bin`。用同一套 Qt 的 `windeployqt.exe` 补齐 Qt 依赖后，可将整个 `bin` 目录复制到其他 Windows 电脑。
 
 </details>
 

@@ -52,19 +52,21 @@ jobs:
     - name: 运行名册和窗口测试
       run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
 
-    - name: 📦 部署 Qt 依赖
-      run: |
-        $package = New-Item -ItemType Directory -Path StudentSystem-Windows
-        Copy-Item -LiteralPath "build\Release\StudentSystem.exe", "build\Release\ElaWidgetTools.dll", "README.md" -Destination $package
-        Copy-Item -LiteralPath "ElaWidgetTools\LICENSE" -Destination "$package\ElaWidgetTools-LICENSE.txt"
-        windeployqt "$package\StudentSystem.exe"
+    - name: 📦 部署程序和 MSVC 运行库
+      run: cmake --install build --config Release --component StudentRuntime --prefix "$PWD\build\stage"
+
+    - name: 部署 Qt 依赖
+      run: windeployqt --no-compiler-runtime "build\stage\bin\StudentSystem.exe"
 
     - name: 📂 打包发布文件
       run: |
-        if (-not (Test-Path -LiteralPath "StudentSystem-Windows\platforms\qwindows.dll")) {
-          throw "部署目录缺少 Windows 平台插件 qwindows.dll"
+        $package = "build\stage\bin"
+        foreach ($file in @("ElaWidgetTools.dll", "msvcp140.dll", "vcruntime140.dll", "platforms\qwindows.dll")) {
+          if (-not (Test-Path -LiteralPath "$package\$file")) {
+            throw "部署目录缺少 $file"
+          }
         }
-        Compress-Archive -Path "StudentSystem-Windows\*" -DestinationPath "StudentSystem-Windows.zip"
+        Compress-Archive -Path "$package\*" -DestinationPath "StudentSystem-Windows.zip"
 
     # 步骤8: 上传构建产物到GitHub Actions
     - name: ⬆️ 上传构建产物

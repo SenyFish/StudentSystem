@@ -15,7 +15,7 @@ qt_standard_project_setup(REQUIRES 6.6)
 if(MSVC)
     add_compile_options(/utf-8)
 endif()
-add_subdirectory(ElaWidgetTools/ElaWidgetTools)
+add_subdirectory(ElaWidgetTools/ElaWidgetTools EXCLUDE_FROM_ALL)
 
 qt_add_library(StudentCore STATIC
     student.cpp student.h
@@ -51,10 +51,19 @@ if(WIN32)
     set_target_properties(StudentSystem PROPERTIES WIN32_EXECUTABLE "$<NOT:$<CONFIG:Debug>>")
 endif()
 
-install(TARGETS StudentSystem
-    BUNDLE DESTINATION .
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+install(TARGETS StudentSystem ElaWidgetTools
+    BUNDLE DESTINATION . COMPONENT StudentRuntime
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT StudentRuntime
 )
+install(FILES README.md DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT StudentRuntime)
+install(FILES ElaWidgetTools/LICENSE DESTINATION ${CMAKE_INSTALL_BINDIR}
+    RENAME ElaWidgetTools-LICENSE.txt COMPONENT StudentRuntime)
+if(MSVC)
+    # 随应用部署运行库，避免要求用户另行运行 VC++ 安装程序。
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_COMPONENT StudentRuntime)
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
+    include(InstallRequiredSystemLibraries)
+endif()
 
 option(BUILD_TESTING "Build StudentSystem tests" OFF)
 if(BUILD_TESTING)
