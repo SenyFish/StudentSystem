@@ -1,5 +1,6 @@
 #include "operationlog.h"
 #include <QFile>
+#include <QSaveFile>
 #include <QTextStream>
 #include <QDebug>
 
@@ -119,7 +120,7 @@ QVector<OperationLog> LogManager::getLogsByDateRange(const QDateTime &start, con
 
 bool LogManager::saveToFile(const QString &filename)
 {
-    QFile file(filename);
+    QSaveFile file(filename);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         qDebug() << "无法打开文件保存日志:" << filename;
         return false;
@@ -129,7 +130,7 @@ bool LogManager::saveToFile(const QString &filename)
     out.setEncoding(QStringConverter::Utf8);
     
     // 写入BOM和表头
-    out << "\xEF\xBB\xBF";
+    out.setGenerateByteOrderMark(true);
     out << "操作类型,操作人,详细信息,时间\n";
     
     // 写入日志数据
@@ -140,8 +141,8 @@ bool LogManager::saveToFile(const QString &filename)
             << log.getTimestamp().toString("yyyy-MM-dd hh:mm:ss") << "\n";
     }
     
-    file.close();
-    return true;
+    out.flush();
+    return out.status() == QTextStream::Ok && file.commit();
 }
 
 bool LogManager::loadFromFile(const QString &filename)

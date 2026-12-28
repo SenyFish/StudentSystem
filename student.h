@@ -10,6 +10,10 @@ public:
     Student(const QString &id, const QString &name, const QString &gender, 
             int age, const QString &major);
 
+    static bool isValidId(const QString &id);
+    static bool isValidAge(int age) { return age >= 15 && age <= 100; }
+    QString validationError() const;
+
     // Getter方法
     QString getId() const { return id; }
     QString getName() const { return name; }

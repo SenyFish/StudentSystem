@@ -5,12 +5,16 @@
 #include <QVector>
 #include <QString>
 
+class StudentRoster;
+
 class UserManager
 {
 public:
     static UserManager& getInstance();
     
     // 用户认证
+    bool authenticate(const QString &account, const QString &password,
+                      const StudentRoster &roster, User &outUser);
     bool login(const QString &username, const QString &password, User &outUser);
     bool loginByStudentId(const QString &studentId, const QString &password, User &outUser);  // 按学号登录
     bool registerUser(const QString &username, const QString &password, 

@@ -43,68 +43,29 @@ jobs:
         arch: 'win64_msvc2019_64'  # 架构：MSVC 2019 64位
         cache: true                # 启用缓存以加快构建速度
         
-    # 步骤4: 配置CMake项目
-    - name: ⚙️ 配置CMake
-      run: |
-        mkdir build
-        cd build
-        cmake .. -DCMAKE_BUILD_TYPE=Release
-        
-    # 步骤5: 编译项目
+    - name: ⚙️ 配置 CMake
+      run: cmake -S . -B build -DBUILD_TESTING=ON
+
     - name: 🔨 编译项目
+      run: cmake --build build --config Release
+
+    - name: 运行名册和窗口测试
+      run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+
+    - name: 📦 部署 Qt 依赖
       run: |
-        cd build
-        cmake --build . --config Release
-        
-    # 步骤6: 使用windeployqt部署Qt依赖
-    - name: 📦 部署Qt依赖
-      run: |
-        cd build\Release
-        windeployqt StudentSystem.exe
-        
-        # 复制 ElaWidgetTools 库文件  
-        echo "正在复制 ElaWidgetTools 库文件..."
-        if (Test-Path "..\ElaWidgetTools\ElaWidgetTools\ElaWidgetTools.dll") {
-          Copy-Item -Path "..\ElaWidgetTools\ElaWidgetTools\ElaWidgetTools.dll" -Destination "." -Force
-          Write-Host "✅ ElaWidgetTools.dll 复制成功"
-        } else {
-          Write-Host "⚠️ 警告: ElaWidgetTools.dll 未找到，尝试其他路径..."
-          if (Test-Path "..\ElaWidgetTools\ElaWidgetTools\Release\ElaWidgetTools.dll") {
-            Copy-Item -Path "..\ElaWidgetTools\ElaWidgetTools\Release\ElaWidgetTools.dll" -Destination "." -Force
-            Write-Host "✅ ElaWidgetTools.dll 从Release目录复制成功"
-          }
-        }
-        
-    # 步骤7: 创建发布包
+        $package = New-Item -ItemType Directory -Path StudentSystem-Windows
+        Copy-Item -LiteralPath "build\Release\StudentSystem.exe", "build\Release\ElaWidgetTools.dll", "README.md" -Destination $package
+        Copy-Item -LiteralPath "ElaWidgetTools\LICENSE" -Destination "$package\ElaWidgetTools-LICENSE.txt"
+        windeployqt "$package\StudentSystem.exe"
+
     - name: 📂 打包发布文件
       run: |
-        # 创建发布目录
-        mkdir StudentSystem-Windows
-        
-        # 复制主程序
-        Copy-Item -Path "build\Release\StudentSystem.exe" -Destination "StudentSystem-Windows\"
-        
-        # 复制所有DLL文件
-        Copy-Item -Path "build\Release\*.dll" -Destination "StudentSystem-Windows\" -ErrorAction SilentlyContinue
-        
-        # 复制Qt插件目录
-        Copy-Item -Path "build\Release\platforms" -Destination "StudentSystem-Windows\platforms" -Recurse -ErrorAction SilentlyContinue
-        Copy-Item -Path "build\Release\styles" -Destination "StudentSystem-Windows\styles" -Recurse -ErrorAction SilentlyContinue
-        Copy-Item -Path "build\Release\imageformats" -Destination "StudentSystem-Windows\imageformats" -Recurse -ErrorAction SilentlyContinue
-        Copy-Item -Path "build\Release\iconengines" -Destination "StudentSystem-Windows\iconengines" -Recurse -ErrorAction SilentlyContinue
-        Copy-Item -Path "build\Release\generic" -Destination "StudentSystem-Windows\generic" -Recurse -ErrorAction SilentlyContinue
-        Copy-Item -Path "build\Release\networkinformation" -Destination "StudentSystem-Windows\networkinformation" -Recurse -ErrorAction SilentlyContinue
-        Copy-Item -Path "build\Release\tls" -Destination "StudentSystem-Windows\tls" -Recurse -ErrorAction SilentlyContinue
-        
-        # 复制翻译文件
-        Copy-Item -Path "build\Release\translations" -Destination "StudentSystem-Windows\translations" -Recurse -ErrorAction SilentlyContinue
-        
-        # 复制说明文档（仅README.md）
-        Copy-Item -Path "README.md" -Destination "StudentSystem-Windows\"
-        
-        # 压缩成ZIP文件
+        if (-not (Test-Path -LiteralPath "StudentSystem-Windows\platforms\qwindows.dll")) {
+          throw "部署目录缺少 Windows 平台插件 qwindows.dll"
+        }
         Compress-Archive -Path "StudentSystem-Windows\*" -DestinationPath "StudentSystem-Windows.zip"
-        
+
     # 步骤8: 上传构建产物到GitHub Actions
     - name: ⬆️ 上传构建产物
       uses: actions/upload-artifact@v4

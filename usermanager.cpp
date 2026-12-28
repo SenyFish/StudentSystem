@@ -1,7 +1,10 @@
 #include "usermanager.h"
+#include "studentroster.h"
 #include <QFile>
+#include <QSaveFile>
 #include <QTextStream>
 #include <QDebug>
+#include <utility>
 
 UserManager::UserManager()
     : hasCurrentUser(false)
@@ -20,6 +23,32 @@ UserManager& UserManager::getInstance()
     return instance;
 }
 
+bool UserManager::authenticate(const QString &account, const QString &password,
+                               const StudentRoster &roster, User &outUser)
+{
+    if (!Student::isValidId(account)) {
+        return login(account, password, outUser);
+    }
+
+    const Student *student = roster.find(account);
+    if (!student) {
+        return false;
+    }
+    const QString supplied = password.isEmpty() ? account : password;
+    for (const User &user : std::as_const(users)) {
+        if (user.getRole() == UserRole::Student && user.getStudentId() == account) {
+            return loginByStudentId(account, supplied, outUser);
+        }
+    }
+
+    // 仅首次使用默认密码时创建账号，不能用学号覆盖用户填写的错误密码。
+    if (supplied != account ||
+        !registerUser("student_" + account, account, UserRole::Student, student->getName(), account)) {
+        return false;
+    }
+    return loginByStudentId(account, supplied, outUser);
+}
+
 bool UserManager::login(const QString &username, const QString &password, User &outUser)
 {
     for (const User &user : users) {
@@ -35,8 +64,8 @@ bool UserManager::login(const QString &username, const QString &password, User &
 bool UserManager::loginByStudentId(const QString &studentId, const QString &password, User &outUser)
 {
     // 查找关联该学号的用户
-    for (const User &user : users) {
-        if (user.getStudentId() == studentId && user.getPassword() == password) {
+    for (const User &user : std::as_const(users)) {
+        if (user.getRole() == UserRole::Student && user.getStudentId() == studentId && user.getPassword() == password) {
             outUser = user;
             setCurrentUser(user);
             return true;
@@ -129,7 +158,7 @@ int UserManager::findUserIndex(const QString &username)
 
 bool UserManager::saveToFile(const QString &filename)
 {
-    QFile file(filename);
+    QSaveFile file(filename);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         qDebug() << "无法打开文件保存用户数据:" << filename;
         return false;
@@ -139,7 +168,7 @@ bool UserManager::saveToFile(const QString &filename)
     out.setEncoding(QStringConverter::Utf8);
     
     // 写入BOM和表头
-    out << "\xEF\xBB\xBF";
+    out.setGenerateByteOrderMark(true);
     out << "用户名,密码,角色,真实姓名,学号,专业\n";
     
     // 写入用户数据
@@ -152,8 +181,8 @@ bool UserManager::saveToFile(const QString &filename)
             << user.getMajor() << "\n";
     }
     
-    file.close();
-    return true;
+    out.flush();
+    return out.status() == QTextStream::Ok && file.commit();
 }
 
 bool UserManager::loadFromFile(const QString &filename)

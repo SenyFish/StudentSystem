@@ -47,7 +47,7 @@
 | 教师 | 用户名 | 按卡片查看本人所带专业的学生信息，只读 |
 | 学生 | 名册中已有的 7 位学号 | 查看自己的信息卡片，只读 |
 
-v6.0 的「账号说明」仍保留部分旧文案。教师请用用户名登录，教师和学生均只能查看资料。详见[登录逻辑][login]和[角色视图][window]。
+当前源码中，学生首次登录可留空密码或填写学号。填写其他密码会提示错误，也不会创建账号。教师请用用户名登录。已发布的 v6.0 中「账号说明」仍有旧文案，教师和学生均只能查看资料。
 
 > [!IMPORTANT]
 > 本项目仅供 Qt 学习和教学演示使用。每次启动都会重新加载示例名册。**要保留本次修改，请在退出前导出 CSV。** 演示时请使用虚构资料。
@@ -83,7 +83,7 @@ v6.0 的「账号说明」仍保留部分旧文案。教师请用用户名登录
 
 刚启动时导入一次，名单应从 **35 人变成 37 人**。搜索 `90001` 可以找到这两条记录。再次导入同一文件时，程序会跳过两个已有学号。
 
-- **导入会追加记录。** 文件按英文逗号分列，字段内请勿使用英文逗号或换行。学号格式不符、年龄无效或列数不足的行会计入失败数。
+- **导入会追加记录。** 首行表头可省略。每条记录需要 5 个非空字段，按英文逗号分列，字段内请勿使用英文逗号或换行。格式有误的行会单独列出，其他有效行仍可导入。文件读取失败或编码不符合 UTF-8 时，名册保持不变。
 - **导出会保存完整名册。** 即使表格只显示搜索结果，点「导出」仍会写出全部学生，默认文件名为 `students.csv`。
 
 重新导入时，已有学号不会被覆盖。例如，修改了示例学生的专业并导出，重启后再导入这份文件，原学号对应的示例记录仍会保留初始专业。
@@ -92,7 +92,14 @@ v6.0 的「账号说明」仍保留部分旧文案。教师请用用户名登录
 
 ## 从源码构建
 
-[构建配置][cmake]要求 CMake 3.16 及以上和 C++17。[Windows 工作流][workflow]使用 Qt 6.6.3 的 MSVC 64 位套件，界面依赖 [ElaWidgetTools][ela] 子模块。
+[构建配置][cmake]要求 CMake 3.16 及以上、C++17 和 Qt 6.6 及以上的桌面套件。[Windows 工作流][workflow]使用 Qt 6.6.3 MSVC 64 位。项目直接引用 [Liniyous/ElaWidgetTools][ela]，固定在 `aecbaa7`。该版本用 `Qt6::WidgetsPrivate` 引入私有头，构建与运行时要使用同一套 Qt。
+
+已有工作副本在更新代码后，先把子模块地址同步到本地配置，再检出项目指定的提交。
+
+```powershell
+git submodule sync --recursive
+git submodule update --init --recursive
+```
 
 以下命令使用 Visual Studio 2022 的 C++ 桌面开发工具和 CMake 3.21 或更高版本。在 PowerShell 中将 `$qt` 改为本机的 Qt MSVC 套件目录。
 
@@ -101,8 +108,10 @@ git clone --recurse-submodules https://github.com/SenyFish/StudentSystem.git
 Set-Location StudentSystem
 
 $qt = 'C:\Qt\6.6.3\msvc2019_64'
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$qt"
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$qt" -DBUILD_TESTING=ON
 cmake --build build --config Release
+$env:Path = "$qt\bin;$env:Path"
+ctest --test-dir build -C Release --output-on-failure
 & "$qt\bin\windeployqt.exe" .\build\Release\StudentSystem.exe
 .\build\Release\StudentSystem.exe
 ```
@@ -111,7 +120,7 @@ cmake --build build --config Release
   <summary>找不到 ElaWidgetTools 或运行库怎么办？</summary>
 
 - 如果克隆时没有拉取子模块，在仓库根目录执行 `git submodule update --init --recursive`，确认 `ElaWidgetTools/ElaWidgetTools/CMakeLists.txt` 存在后重新配置。
-- 构建完成后，CMake 会把 `ElaWidgetTools.dll` 复制到应用目录。部署 Qt 依赖时，请使用与构建套件匹配的 `windeployqt.exe`。移动程序时保留同目录的 DLL 和 `platforms` 等插件目录。
+- 构建完成后，`ElaWidgetTools.dll` 与主程序在同一目录。部署 Qt 依赖时，请使用与构建套件匹配的 `windeployqt.exe`。移动程序时保留同目录的 DLL 和 `platforms` 等插件目录。
 
 </details>
 
@@ -122,8 +131,9 @@ cmake --build build --config Release
 | 想了解什么 | 从哪里读起 |
 | --- | --- |
 | 从登录页切换到主窗口 | [程序入口][main]、[登录窗口][login]、[用户管理][users] |
-| 角色决定哪些内容可见 | [主窗口][window]中的 `setUserRole` 和 `updateCardView` |
-| 名册字段与文件格式 | [学生模型][student]、[主窗口][window]中的 `onImportCSV` 和 `onExportCSV` |
+| 角色决定哪些内容可见 | [主窗口][window]、[名册筛选][roster]、[只读卡片](studentcards.cpp) |
+| 名册编辑与文件格式 | [学生模型][student]、[管理员界面](studenteditor.cpp)、[CSV 读写](studentcsv.cpp) |
+| 对话框与交互验证 | [对话框](actiondialog.cpp)、[窗口测试](tests/tst_windows.cpp)、[名册测试](tests/tst_roster.cpp) |
 
 界面基于 Qt Widgets 和 [ElaWidgetTools][ela]。README 采用 [Best-README-Template][template] 的结构。
 
@@ -135,7 +145,8 @@ cmake --build build --config Release
 [window]: mainwindow.cpp
 [users]: usermanager.cpp
 [student]: student.h
+[roster]: studentroster.cpp
 [cmake]: CMakeLists.txt
 [workflow]: .github/workflows/build.yml
-[ela]: https://github.com/SenyFish/ElaWidgetTools/tree/3916b48ecb5fae870eb4d71e6bdf994520561fb1
+[ela]: https://github.com/Liniyous/ElaWidgetTools/tree/aecbaa705a198cac973ed29c9bcae035ec3d4ce1
 [template]: https://github.com/othneildrew/Best-README-Template

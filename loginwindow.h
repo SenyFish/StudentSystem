@@ -1,54 +1,32 @@
-#ifndef LOGINWINDOW_H
-#define LOGINWINDOW_H
+#pragma once
 
 #include "ElaWindow.h"
 #include "user.h"
-#include <QPropertyAnimation>
-#include <QLabel>
 
-class ElaLineEdit;
-class ElaPushButton;
 class CardWidget;
-class MainWindow;
+class ElaLineEdit;
+class ElaText;
+class StudentRoster;
 
-class LoginWindow : public ElaWindow
+class LoginWindow final : public ElaWindow
 {
     Q_OBJECT
 
 public:
-    explicit LoginWindow(QWidget *parent = nullptr);
-    ~LoginWindow();
-    
-    void setMainWindow(MainWindow* mainWindow) { m_mainWindow = mainWindow; }  // 设置主窗口引用
+    explicit LoginWindow(const StudentRoster &roster, QWidget *parent = nullptr);
 
 signals:
-    void loginSuccess(const QString &username);
-    void needStudentInfo(const QString &studentId);  // 需要学生信息来创建账户
-
-private slots:
-    void onLoginButtonClicked();
-    void onAccountInfoButtonClicked();  // 账号说明按钮点击事件
+    void loginSuccess(const User &user);
 
 private:
     void setupUI();
+    void onLoginButtonClicked();
+    void onAccountInfoButtonClicked();
     void showLoginError(const QString &message);
 
-    // UI 组件
+    const StudentRoster &m_roster;
     CardWidget *m_loginCard;
-    QLabel *m_logoLabel;
-    QLabel *m_titleLabel;
-    QLabel *m_subtitleLabel;
-    
-    // 登录界面
-    QWidget *m_loginWidget;
-    ElaLineEdit *m_usernameInput;  // 现在用于输入学号或用户名
+    ElaText *m_feedback;
+    ElaLineEdit *m_usernameInput;
     ElaLineEdit *m_passwordInput;
-    ElaPushButton *m_loginButton;
-    ElaPushButton *m_accountInfoButton;  // 账号说明按钮
-    
-    // 学生信息查询（用于自动创建账户）
-    MainWindow* m_mainWindow;  // 用于访问学生列表
 };
-
-#endif // LOGINWINDOW_H
-

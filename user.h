@@ -5,7 +5,7 @@
 
 enum class UserRole {
     Student,      // 学生 - 只能查看
-    Teacher,      // 教师 - 可以查看、修改学生信息
+    Teacher,      // 教师 - 只查看本专业学生
     Admin         // 管理员 - 完全权限
 };
 
